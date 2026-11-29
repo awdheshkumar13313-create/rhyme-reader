@@ -1,0 +1,1784 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>🌟 Rhyme Reader — English Rhyme Sunao aur Hindi Padho</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#ff6f91">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: 'Baloo 2', 'Comic Sans MS', cursive, sans-serif;
+    background: linear-gradient(160deg, #ffe29a 0%, #ffa99f 30%, #a18cd1 70%, #84fab0 100%);
+    background-attachment: fixed;
+    min-height: 100vh;
+    padding: 16px;
+  }
+  .wrap { max-width: 900px; margin: 0 auto; }
+
+  header { text-align:center; margin-bottom: 18px; }
+  header h1 {
+    font-size: 2.2rem; font-weight: 800; color: #fff;
+    text-shadow: 2px 3px 0 #d3548c, 0 6px 18px rgba(0,0,0,.25);
+    letter-spacing: 1px;
+  }
+  header p { color:#fff; font-weight:600; text-shadow:1px 1px 0 rgba(0,0,0,.25); margin-top:4px; }
+
+  .card {
+    background: rgba(255,255,255,.95);
+    border-radius: 22px;
+    padding: 20px;
+    margin-bottom: 16px;
+    box-shadow: 0 10px 30px rgba(80,40,120,.25);
+  }
+
+  .step-title {
+    font-size: 1.15rem; font-weight: 800; color: #7b2f8f;
+    margin-bottom: 10px; display:flex; align-items:center; gap:8px;
+  }
+  .step-title .num {
+    background:#ff6f91; color:#fff; border-radius:50%;
+    width:30px; height:30px; display:inline-flex; align-items:center; justify-content:center;
+    flex:none; font-size:1rem;
+  }
+
+  /* Upload area */
+  .drop {
+    border: 3px dashed #ff6f91; border-radius: 18px;
+    padding: 22px; text-align:center; cursor:pointer;
+    background: #fff5f8; transition: .2s;
+  }
+  .drop:hover, .drop.dragover { background:#ffe4ee; transform: scale(1.01); }
+  .drop .big { font-size: 2.4rem; }
+  .drop p { color:#c2447c; font-weight:700; margin-top:6px; }
+  .drop small { color:#a5788f; }
+  #imgPreview { max-width:100%; max-height:260px; border-radius:12px; margin-top:12px; display:none; box-shadow:0 4px 14px rgba(0,0,0,.2); }
+
+  .btn {
+    font-family:inherit; font-weight:800; font-size:1.05rem;
+    border:none; border-radius: 999px; padding: 12px 26px;
+    cursor:pointer; color:#fff; box-shadow:0 5px 0 rgba(0,0,0,.18);
+    transition: transform .1s;
+  }
+  .btn:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0,0,0,.18); }
+  .btn:disabled { opacity:.5; cursor:not-allowed; }
+  .btn-pink  { background: linear-gradient(135deg,#ff6f91,#ff9671); }
+  .btn-purple{ background: linear-gradient(135deg,#845ec2,#c34a9a); }
+  .btn-green { background: linear-gradient(135deg,#2ecc71,#27ae60); }
+  .btn-blue  { background: linear-gradient(135deg,#3498db,#2980b9); }
+  .btn-red   { background: linear-gradient(135deg,#e74c3c,#c0392b); }
+  .btn-sm { padding: 6px 14px; font-size:.9rem; }
+
+  .row-btns { display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; }
+
+  #progressBar { display:none; margin-top:14px; }
+  .track { background:#eee; border-radius:999px; height:18px; overflow:hidden; }
+  .fill { height:100%; width:0%; border-radius:999px; background: linear-gradient(90deg,#ff6f91,#845ec2); transition:width .3s; }
+  #progressText { font-size:.9rem; color:#7b2f8f; font-weight:700; margin-top:5px; }
+
+  textarea {
+    width:100%; min-height:130px; border:2px solid #d9b8e8; border-radius:14px;
+    font-family:inherit; font-size:1.05rem; padding:12px; resize:vertical;
+    background:#fffdf6;
+  }
+  textarea:focus { outline:none; border-color:#845ec2; }
+
+  .hint { font-size:.85rem; color:#9b6b8f; margin-top:6px; font-weight:600; }
+
+  /* Controls */
+  .controls { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:14px; }
+  .speed-box {
+    display:flex; align-items:center; gap:8px; background:#f6ecff;
+    padding:8px 14px; border-radius:999px; font-weight:700; color:#7b2f8f;
+  }
+  .voice-sel {
+    font-family:inherit; font-weight:700; font-size:.95rem; color:#7b2f8f;
+    background:#f6ecff; border:2px solid #e3c8f5; border-radius:999px;
+    padding:8px 12px; max-width:220px; cursor:pointer;
+  }
+  input[type=range]{ accent-color:#845ec2; width:110px; }
+
+  /* Poem table */
+  .poem { border-radius: 16px; overflow:hidden; border: 2px solid #e9d5ff; }
+  .poem-head {
+    display:grid; grid-template-columns: 1fr 1fr;
+    background: linear-gradient(135deg,#845ec2,#ff6f91); color:#fff; font-weight:800;
+  }
+  .poem-head div { padding:10px 14px; font-size:1.05rem; }
+  .line-pair {
+    display:grid; grid-template-columns: 1fr 1fr;
+    border-top: 1px solid #f0e5fa; background:#fff;
+  }
+  .line-pair.gap { background: transparent; border:none; }
+  .line-pair.gap .cell { padding:6px; }
+  .cell { padding: 10px 14px; font-size: 1.1rem; line-height:1.5; }
+  .cell.en { color:#333; font-weight:600; }
+  .cell.hi { color:#7b2f8f; font-weight:700; background:#faf4ff; outline:none; }
+  .cell.hi:focus { background:#fff3c4; }
+  .line-pair.active { background:#fff3c4; animation: pulse 1.2s infinite; }
+  .line-pair.active .cell.en { color:#7b2f8f; font-weight:800; }
+  @keyframes pulse { 0%,100%{ background:#fff3c4; } 50%{ background:#ffe0a3; } }
+  .speak-line {
+    float:right; background:#ffe4ee; color:#c2447c; border:none; border-radius:8px;
+    cursor:pointer; font-size:.95rem; padding:2px 8px; margin-left:8px; font-family:inherit;
+  }
+  .speak-line:hover { background:#ffb9d0; }
+
+  .empty-note { text-align:center; color:#b48ec4; font-weight:700; padding:20px; }
+
+  /* Rhyme library */
+  .lib-grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(140px,1fr)); gap:10px; }
+  .lib-btn {
+    font-family:inherit; font-weight:700; font-size:.95rem; color:#7b2f8f;
+    background:#f6ecff; border:2px solid #e3c8f5; border-radius:14px;
+    padding:10px 8px; cursor:pointer; transition:.15s; line-height:1.35;
+  }
+  .lib-btn:hover { background:#ffe4ee; border-color:#ff6f91; transform:translateY(-2px); }
+  .lib-btn.active { background:#ffe4ee; border-color:#ff6f91; }
+  .install-btn { display:none; }
+
+  /* Word-by-word tap */
+  .word { cursor:pointer; border-radius:6px; padding:0 3px 0 2px; margin:0 -1px; transition:background .1s; }
+  .word:hover { background:#ffe9a8; }
+  .word.active-word { background:#ffd35c; border-radius:6px; box-shadow:0 0 0 2px #ffd35c; }
+
+  /* ===== KARAOKE MODE ===== */
+  #karaoke { position:fixed; inset:0; z-index:999; }
+  .k-sky {
+    position:absolute; inset:0; overflow:hidden;
+    background: linear-gradient(180deg,#0f1b5e 0%, #2b1b6e 55%, #4a2a7a 100%);
+  }
+  #kClose {
+    position:absolute; top:14px; right:14px; z-index:5;
+    font-family:inherit; font-size:1.3rem; font-weight:800; color:#fff;
+    background: rgba(255,255,255,.15); border:2px solid rgba(255,255,255,.4);
+    border-radius:50%; width:48px; height:48px; cursor:pointer;
+  }
+  #kClose:hover { background: rgba(255,111,145,.5); }
+  .k-star-dot {
+    position:absolute; background:#fff; border-radius:50%;
+    opacity:.3; animation: kTwinkle 3s infinite ease-in-out;
+  }
+  @keyframes kTwinkle { 0%,100%{opacity:.15; transform:scale(.8)} 50%{opacity:1; transform:scale(1.4)} }
+  .k-cloud { position:absolute; font-size:3rem; opacity:.75; animation: kDrift 50s linear infinite; }
+  .k-cloud.c1{ top:10%; }
+  .k-cloud.c2{ top:26%; font-size:2.2rem; animation-duration:70s; animation-delay:-25s; }
+  .k-cloud.c3{ top:44%; font-size:1.6rem; animation-duration:60s; animation-delay:-40s; }
+  @keyframes kDrift { from{ left:-15%; } to{ left:110%; } }
+  .k-moon { position:absolute; top:5%; left:5%; font-size:3.4rem; filter: drop-shadow(0 0 18px #ffe9a8); }
+  .k-star {
+    position:absolute; bottom:20%; left:50%; transform:translateX(-50%);
+    font-size:5rem; filter: drop-shadow(0 0 25px #ffd35c);
+  }
+  .k-star.hop { animation: kHop .8s ease; }
+  @keyframes kHop {
+    0%{ transform:translateX(-50%) translateY(0) scale(1) }
+    30%{ transform:translateX(-50%) translateY(-45px) scale(1.3) }
+    60%{ transform:translateX(-50%) translateY(10px) scale(.95) }
+    100%{ transform:translateX(-50%) translateY(0) scale(1) }
+  }
+  .k-text {
+    position:absolute; left:50%; top:44%; transform:translate(-50%,-50%);
+    width:88%; text-align:center; z-index:2;
+  }
+  #kEn {
+    font-size: clamp(1.4rem, 5vw, 2.4rem); color:#fff; font-weight:800;
+    text-shadow:0 3px 14px rgba(0,0,0,.55); line-height:1.35;
+  }
+  #kHi {
+    font-size: clamp(1.2rem, 4.4vw, 2rem); color:#ffe28a; font-weight:800;
+    margin-top:12px; text-shadow:0 2px 10px rgba(0,0,0,.5);
+  }
+  .k-text .pop { animation: kPop .5s ease; }
+  @keyframes kPop { from{ transform:scale(.85); opacity:0 } to{ transform:scale(1); opacity:1 } }
+  .k-btns {
+    position:absolute; bottom:7%; left:50%; transform:translateX(-50%);
+    display:flex; gap:10px; z-index:2;
+  }
+  .k-empty { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#fff; font-weight:800; font-size:1.3rem; }
+
+  /* ===== VIDEO PLAYER ===== */
+  #videoPlayer { position:fixed; inset:0; z-index:1000; }
+  .v-sky { position:absolute; inset:0; background: rgba(10,8,30,.96); overflow:auto; }
+  #vClose {
+    position:absolute; top:14px; right:14px; z-index:5;
+    font-family:inherit; font-size:1.3rem; font-weight:800; color:#fff;
+    background: rgba(255,255,255,.15); border:2px solid rgba(255,255,255,.4);
+    border-radius:50%; width:48px; height:48px; cursor:pointer;
+  }
+  #vClose:hover { background: rgba(255,111,145,.5); }
+  .v-inner { min-height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:60px 14px 30px; }
+  #vTitle { color:#ffe28a; font-weight:800; font-size:1.3rem; margin-bottom:12px; text-align:center; }
+  #vVideo { width:100%; max-width:860px; border-radius:18px; box-shadow:0 12px 40px rgba(0,0,0,.6); background:#000; }
+  .v-note { color:#c9b8e8; font-weight:700; font-size:.85rem; margin-top:12px; text-align:center; }
+
+  /* ===== CAMERA MODAL ===== */
+  #cameraModal { position:fixed; inset:0; z-index:1001; }
+  .cam-sky { position:absolute; inset:0; background:#000; overflow:hidden; }
+  #camVideo { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
+  #camClose {
+    position:absolute; top:14px; right:14px; z-index:5;
+    font-family:inherit; font-size:1.3rem; font-weight:800; color:#fff;
+    background: rgba(255,255,255,.15); border:2px solid rgba(255,255,255,.4);
+    border-radius:50%; width:48px; height:48px; cursor:pointer;
+  }
+  #camClose:hover { background: rgba(255,111,145,.5); }
+  .cam-btns {
+    position:absolute; bottom:5%; left:50%; transform:translateX(-50%);
+    display:flex; gap:10px; z-index:2;
+  }
+
+  footer { text-align:center; color:#fff; font-weight:600; text-shadow:1px 1px 3px rgba(0,0,0,.3); padding: 10px 0 30px; }
+
+  @media (max-width: 600px){
+    header h1 { font-size:1.6rem; }
+    .cell { font-size:1rem; padding:8px 10px; }
+    .poem-head div { font-size:.95rem; padding:8px 10px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>🌟 Rhyme Reader 🎵</h1>
+    <p>English rhyme ki photo daalo — main padh kar sunaungi aur Hindi me likhungi! 👧👦</p>
+    <button class="btn btn-green btn-sm install-btn" id="installBtn">📲 Phone me App Install Karo</button>
+  </header>
+
+  <!-- STEP 1 : Upload -->
+  <div class="card">
+    <div class="step-title"><span class="num">1</span> Rhyme ki Photo Daalo 📸</div>
+    <div class="drop" id="drop">
+      <div class="big">🖼️</div>
+      <p>Gallery 🖼️ ya Camera 📷 se photo chuno — click karo</p>
+      <small>💡 Roshni achhi ho • Phone seedha text ke upar rakho • Text bada dikhe</small>
+      <input type="file" id="fileInput" accept="image/*" hidden />
+      <img id="imgPreview" alt="Poem image preview" />
+    </div>
+    <div class="row-btns">
+      <button class="btn btn-pink" id="extractBtn" disabled>✨ Text Nikalo</button>
+      <button class="btn btn-purple btn-sm" id="cameraBtn">📷 Camera Se Lo</button>
+      <button class="btn btn-blue btn-sm" id="demoBtn">🎲 Demo Rhyme Try Karo</button>
+    </div>
+    <div id="progressBar">
+      <div class="track"><div class="fill" id="fill"></div></div>
+      <div id="progressText">Shuru ho raha hai...</div>
+    </div>
+  </div>
+
+  <!-- STEP 1.5 : Library -->
+  <div class="card">
+    <div class="step-title"><span class="num">📚</span> Rhyme Library — ek click me rhyme kholo</div>
+    <div class="lib-grid" id="libGrid"></div>
+  </div>
+
+  <!-- STEP 1.7 : Video Rhymes -->
+  <div class="card">
+    <div class="step-title"><span class="num">🎬</span> Video Rhymes — AI videos app me hi dekho</div>
+    <div class="lib-grid" id="videoGrid"></div>
+  </div>
+
+  <!-- STEP 2 : Text -->
+  <div class="card">
+    <div class="step-title"><span class="num">2</span> Poem Text (galti ho toh theek kar lo) ✏️</div>
+    <textarea id="poemText" placeholder="Photo se text yahan aayega... ya khud type kar sakte ho"></textarea>
+    <div class="hint">💡 OCR kabhi-kabhi galti karta hai — yahan aakar theek kar lo, phir neeche wala button dabao. 💾 Photo + text auto-save hote hain!</div>
+    <div class="row-btns">
+      <button class="btn btn-green" id="readBtn">🔊 Padho aur Sunao!</button>
+      <button class="btn btn-red" id="stopBtn">⏹️ Rok Do</button>
+      <button class="btn btn-blue btn-sm" id="clearSaveBtn">🧹 Save Hatao</button>
+    </div>
+  </div>
+
+  <!-- STEP 3 : Reading -->
+  <div class="card">
+    <div class="step-title"><span class="num">3</span> English aur Hindi Saath-Saath 📖</div>
+    <div class="controls">
+      <select id="voiceSel" class="voice-sel" title="Awaaz chuno"></select>
+      <div class="speed-box">🐢<input type="range" id="speed" min="0.4" max="1.1" step="0.05" value="0.8">🐇 <span id="speedVal">0.8x</span></div>
+      <button class="btn btn-purple btn-sm" id="playAgainBtn">🔁 Phir Se Sunao</button>
+      <button class="btn btn-pink btn-sm" id="karaokeBtn">🎬 Karaoke Mode</button>
+    </div>
+    <div class="poem" id="poemBox">
+      <div class="poem-head"><div>🇬🇧 English</div><div>📖 हिंदी में</div></div>
+      <div id="poemLines"><div class="empty-note">Pehle photo daalo ya text likho... 👆</div></div>
+    </div>
+  </div>
+
+  <footer>🎵 Baccho ke liye pyaar se banaya gaya • Voice bilkul free, koi API nahi 🎵</footer>
+</div>
+
+<!-- KARAOKE MODE -->
+<div id="karaoke" hidden>  <div class="k-sky">
+    <div class="k-moon">🌙</div>
+    <div id="kStars"></div>
+    <span class="k-cloud c1">☁️</span>
+    <span class="k-cloud c2">☁️</span>
+    <span class="k-cloud c3">☁️</span>
+    <div class="k-star" id="kStar">🌟</div>
+    <div class="k-text">
+      <div id="kEn">Twinkle, twinkle, little star...</div>
+      <div id="kHi">ट्विंकल, ट्विंकल, लिटिल स्टार...</div>
+    </div>
+    <div class="k-btns">
+      <button class="btn btn-purple btn-sm" id="kRestart">🔁 Phir Se</button>
+      <button class="btn btn-red btn-sm" id="kStop">⏹️ Rok Do</button>
+    </div>
+  </div>
+  <button id="kClose" title="Karaoke band karo">✕</button>
+</div>
+
+<!-- VIDEO PLAYER -->
+<div id="videoPlayer" hidden>  <div class="v-sky">
+    <button id="vClose" title="Video band karo">✕</button>
+    <div class="v-inner">
+      <div id="vTitle">🎬</div>
+      <video id="vVideo" controls playsinline></video>
+      <div class="v-note">💡 Video download karke WhatsApp me bhi share kar sakte ho!</div>
+    </div>
+  </div>
+</div>
+
+<!-- CAMERA MODAL -->
+<div id="cameraModal" hidden>
+  <div class="cam-sky">
+    <button id="camClose" title="Camera band karo">✕</button>
+    <video id="camVideo" autoplay playsinline muted></video>
+    <div class="cam-btns">
+      <button class="btn btn-green" id="camShoot">📷 Photo Lo</button>
+      <button class="btn btn-purple btn-sm" id="camSwitch">🔄 Camera Badlo</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ================= STATE ================= */
+let lines = [];        // [{en, hi}]
+let currentLine = -1;
+let speaking = false;
+let paused = false;
+let voices = [];
+
+/* ================= DOM ================= */
+const drop = document.getElementById('drop');
+const fileInput = document.getElementById('fileInput');
+const imgPreview = document.getElementById('imgPreview');
+const extractBtn = document.getElementById('extractBtn');
+const demoBtn = document.getElementById('demoBtn');
+const poemText = document.getElementById('poemText');
+const readBtn = document.getElementById('readBtn');
+const stopBtn = document.getElementById('stopBtn');
+const playAgainBtn = document.getElementById('playAgainBtn');
+const speedEl = document.getElementById('speed');
+const speedVal = document.getElementById('speedVal');
+const poemLines = document.getElementById('poemLines');
+const fill = document.getElementById('fill');
+const progressBar = document.getElementById('progressBar');
+const progressText = document.getElementById('progressText');
+
+/* ===== CAMERA (getUserMedia — har browser me kaam karta hai) ===== */
+const cameraModal = document.getElementById('cameraModal');
+const camVideo = document.getElementById('camVideo');
+let camStream = null;
+let camFacing = 'environment';
+
+document.getElementById('cameraBtn').addEventListener('click', openCamera);
+document.getElementById('camClose').addEventListener('click', closeCamera);
+document.getElementById('camShoot').addEventListener('click', shootPhoto);
+document.getElementById('camSwitch').addEventListener('click', switchCamera);
+
+async function openCamera(){
+  try {
+    camStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: camFacing, width: { ideal: 2560 }, height: { ideal: 1440 } },
+      audio: false
+    });
+    cameraModal.hidden = false;
+    document.body.style.overflow = 'hidden';
+    camVideo.srcObject = camStream;
+  } catch (err) {
+    // getUserMedia na chale toh purana file-input camera (fallback)
+    try {
+      fileInput.setAttribute('capture', 'environment');
+      fileInput.click();
+    } catch (e2) {}
+  }
+}
+
+function closeCamera(){
+  if (camStream){
+    camStream.getTracks().forEach(t => t.stop());
+    camStream = null;
+  }
+  camVideo.srcObject = null;
+  cameraModal.hidden = true;
+  document.body.style.overflow = '';
+}
+
+function switchCamera(){
+  camFacing = camFacing === 'environment' ? 'user' : 'environment';
+  if (camStream){
+    camStream.getTracks().forEach(t => t.stop());
+    navigator.mediaDevices.getUserMedia({
+      video: { facingMode: camFacing, width: { ideal: 2560 }, height: { ideal: 1440 } },
+      audio: false
+    }).then(s => { camStream = s; camVideo.srcObject = s; }).catch(() => {});
+  }
+}
+
+function shootPhoto(){
+  if (!camVideo.videoWidth) return;
+  let w = camVideo.videoWidth, h = camVideo.videoHeight;
+  if (w > 2600){ h = Math.round(h * 2600 / w); w = 2600; }
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  c.getContext('2d').drawImage(camVideo, 0, 0, w, h);
+  const dataUrl = c.toDataURL('image/jpeg', 0.92);
+  closeCamera();
+  loadImageFromUrl(dataUrl);   // wahi preview + OCR flow
+}
+
+/* ================= UPLOAD ================= */
+drop.addEventListener('click', () => {
+  fileInput.removeAttribute('capture');   // gallery/file picker khule
+  fileInput.click();
+});
+document.getElementById('cameraBtn').addEventListener('click', e => {
+  e.stopPropagation();
+  fileInput.setAttribute('capture', 'environment');   // seedha camera khule
+  fileInput.click();
+});
+drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('dragover'); });
+drop.addEventListener('dragleave', () => drop.classList.remove('dragover'));
+drop.addEventListener('drop', e => {
+  e.preventDefault(); drop.classList.remove('dragover');
+  if (e.dataTransfer.files[0]) loadImage(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener('change', () => { if (fileInput.files[0]) loadImage(fileInput.files[0]); });
+
+function loadImageFromUrl(url){
+  imgPreview.src = url;
+  imgPreview.style.display = 'block';
+  extractBtn.disabled = false;
+}
+
+function loadImage(file){
+  if (!file.type.startsWith('image/')) return;
+  const reader = new FileReader();
+  reader.onload = e => loadImageFromUrl(e.target.result);
+  reader.readAsDataURL(file);
+}
+
+/* ================= OCR (Tesseract.js — browser me hi, no API key) ================= */
+
+/* Photo load karke sahi size par lao */
+function loadAndScale(dataUrl){
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      let w = img.naturalWidth, h = img.naturalHeight;
+      if (w < 1600){ const s = Math.min(3, 1600 / w); w = Math.round(w * s); h = Math.round(h * s); }
+      if (w > 2600){ const s = 2600 / w; w = Math.round(w * s); h = Math.round(h * s); }
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const ctx = c.getContext('2d');
+      // upscale par sharp edges rakho (blur mat banao), downscale par smooth
+      ctx.imageSmoothingEnabled = (w <= img.naturalWidth * 1.05);
+      ctx.drawImage(img, 0, 0, w, h);
+      resolve({ canvas: c, ctx, w, h });
+    };
+    img.onerror = reject;
+    img.src = dataUrl;
+  });
+}
+
+function getGray(ctx, w, h){
+  const data = ctx.getImageData(0, 0, w, h);
+  const px = data.data;
+  const gray = new Uint8ClampedArray(w * h);
+  for (let i = 0; i < w * h; i++){
+    const j = i * 4;
+    gray[i] = (px[j] * 0.299 + px[j+1] * 0.587 + px[j+2] * 0.114);
+  }
+  return gray;
+}
+
+/* Tarika 1: contrast stretch (percentile 5-95) — normal photos ke liye */
+function contrastVariant(gray, w, h){
+  const hist = new Array(256).fill(0);
+  for (let i = 0; i < w * h; i++) hist[gray[i]]++;
+  const total = w * h;
+  let lo = 0, hi = 255, acc = 0;
+  for (let t = 0; t < 256; t++){ acc += hist[t]; if (acc >= total * 0.05){ lo = t; break; } }
+  acc = 0;
+  for (let t = 255; t >= 0; t--){ acc += hist[t]; if (acc >= total * 0.05){ hi = t; break; } }
+  if (hi <= lo) return gray;
+  const out = new Uint8ClampedArray(w * h);
+  for (let i = 0; i < w * h; i++){
+    out[i] = Math.max(0, Math.min(255, (gray[i] - lo) * 255 / (hi - lo)));
+  }
+  return out;
+}
+
+/* Tarika 2: tile-based adaptive Otsu — shadow/uneven light wali photos ke liye */
+function tileOtsuVariant(gray, w, h){
+  const out = new Uint8ClampedArray(w * h);
+  const tile = 96;
+  for (let ty = 0; ty < h; ty += tile){
+    for (let tx = 0; tx < w; tx += tile){
+      const x1 = Math.min(w, tx + tile), y1 = Math.min(h, ty + tile);
+      const hist = new Array(256).fill(0);
+      let n = 0;
+      for (let y = ty; y < y1; y++)
+        for (let x = tx; x < x1; x++){ hist[gray[y * w + x]]++; n++; }
+      let sum = 0; for (let t = 0; t < 256; t++) sum += t * hist[t];
+      let sumB = 0, wB = 0, best = 0, thr = 128;
+      for (let t = 0; t < 256; t++){
+        wB += hist[t]; if (!wB) continue;
+        const wF = n - wB; if (!wF) break;
+        sumB += t * hist[t];
+        const mB = sumB / wB, mF = (sum - sumB) / wF;
+        const between = wB * wF * (mB - mF) * (mB - mF);
+        if (between > best){ best = between; thr = t; }
+      }
+      let black = 0; for (let t = 0; t <= thr; t++) black += hist[t];
+      const br = black / n;
+      for (let y = ty; y < y1; y++)
+        for (let x = tx; x < x1; x++){
+          const i = y * w + x;
+          out[i] = (br > 0.03 && br < 0.7) ? (gray[i] > thr ? 255 : 0) : gray[i];
+        }
+    }
+  }
+  return out;
+}
+
+/* Tarika 3: har tile ki roshni barabar (local normalize) + global Otsu — shadow ke liye */
+function tileNormalizeVariant(gray, w, h){
+  const norm = new Uint8ClampedArray(w * h);
+  const tile = 128;
+  for (let ty = 0; ty < h; ty += tile){
+    for (let tx = 0; tx < w; tx += tile){
+      const x1 = Math.min(w, tx + tile), y1 = Math.min(h, ty + tile);
+      const hist = new Array(256).fill(0);
+      let n = 0;
+      for (let y = ty; y < y1; y++)
+        for (let x = tx; x < x1; x++){ hist[gray[y * w + x]]++; n++; }
+      let lo = 0, hi = 255, acc = 0;
+      for (let t = 0; t < 256; t++){ acc += hist[t]; if (acc >= n * 0.10){ lo = t; break; } }
+      acc = 0;
+      for (let t = 255; t >= 0; t--){ acc += hist[t]; if (acc >= n * 0.10){ hi = t; break; } }
+      if (hi <= lo + 5){
+        for (let y = ty; y < y1; y++)
+          for (let x = tx; x < x1; x++) norm[y * w + x] = gray[y * w + x];
+        continue;
+      }
+      for (let y = ty; y < y1; y++)
+        for (let x = tx; x < x1; x++){
+          const v = (gray[y * w + x] - lo) * 255 / (hi - lo);
+          norm[y * w + x] = Math.max(0, Math.min(255, v));
+        }
+    }
+  }
+  const hist = new Array(256).fill(0);
+  for (let i = 0; i < w * h; i++) hist[norm[i]]++;
+  let sum = 0; for (let t = 0; t < 256; t++) sum += t * hist[t];
+  let sumB = 0, wB = 0, best = 0, thr = 128;
+  for (let t = 0; t < 256; t++){
+    wB += hist[t]; if (!wB) continue;
+    const wF = w * h - wB; if (!wF) break;
+    sumB += t * hist[t];
+    const mB = sumB / wB, mF = (sum - sumB) / wF;
+    const between = wB * wF * (mB - mF) * (mB - mF);
+    if (between > best){ best = between; thr = t; }
+  }
+  const out = new Uint8ClampedArray(w * h);
+  for (let i = 0; i < w * h; i++) out[i] = norm[i] > thr ? 255 : 0;
+  return out;
+}
+
+function arrayToDataUrl(arr, w, h){
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const ctx = c.getContext('2d');
+  const img = ctx.createImageData(w, h);
+  for (let i = 0; i < w * h; i++){
+    const j = i * 4;
+    img.data[j] = img.data[j+1] = img.data[j+2] = arr[i];
+    img.data[j+3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  return c.toDataURL('image/png');
+}
+
+/* Output me kitne asli letters hain — garbage detector */
+function textQuality(t){
+  const chars = t.replace(/\s/g, '');
+  if (!chars) return 0;
+  const good = (chars.match(/[A-Za-z0-9.,'!?;:-]/g) || []).length;
+  return good / chars.length;
+}
+
+/* Kaunsa result behtar: kitne asli English words mile (dictionary based) */
+const COMMON_WORDS = new Set([
+  'the','and','for','are','but','not','you','all','any','can','had','her','was','one','our',
+  'out','day','get','has','him','his','how','man','new','now','old','see','two','way','who',
+  'boy','did','its','let','put','say','she','too','use','that','with','have','this','will',
+  'your','from','they','know','want','were','them','been','when','then','than','what','down',
+  'into','over','back','only','come','came','very','just','like','make','made','about','again',
+  'find','finds','went','goes','says','look','looks','take','took','tell','told','call','call',
+  'falls','fell','ran','fly','flew','sing','sang','ring','bell','shoe','shoes','socks','cap',
+  'hat','birdie','mama','papa','school','garden','little','every','never','ever','over','under'
+]);
+
+function ocrScore(t){
+  const words = (t.match(/[A-Za-z']{2,}/g) || []).map(w => w.toLowerCase().replace(/'/g, ''));
+  if (words.length === 0) return 0;
+  const hits = words.filter(w => COMMON_WORDS.has(w) || DICT[w]).length;
+  const ratio = hits / words.length;
+  return ratio * Math.log(1 + words.length) + textQuality(t) * 0.2;
+}
+
+/* Result ke garbage lines hatao — asli English words wali lines hi rakho */
+
+/* Line ke end me chipke junk hatao (jaise "wall,   r— Le") */
+function trimTrailingJunk(line){
+  // pehle punctuation ke baad ka chhota junk
+  const m = line.match(/^(.*[.,!?;:])([\s\S]*)$/);
+  if (m){
+    const tail = m[2].trim();
+    if (tail){
+      const tailLetters = tail.replace(/[^A-Za-z]/g, '').length;
+      if (tailLetters <= 4 || /\d/.test(tail)) return m[1];
+    }
+  }
+  // bina punctuation wale trailing symbols/short tokens/caps-noise (jaise "highs \", "I ERS")
+  const tokens = line.split(/\s+/);
+  const allCapsLine = /[A-Z]/.test(line) && line === line.toUpperCase();
+  while (tokens.length > 1){
+    const last = tokens[tokens.length - 1];
+    const letters = (last.match(/[A-Za-z]/g) || []).length;
+    const isSymbol = /[\\\/|~^_=<>\[\]{}]/.test(last) || letters === 0;
+    const capsNoise = letters >= 2 && last === last.toUpperCase() && !allCapsLine;
+    if (isSymbol || letters <= 2 || capsNoise){
+      tokens.pop();
+    } else break;
+  }
+  return tokens.join(' ');
+}
+
+/* OCR ki classic galtiyan theek karo: I<->1, ll<->11, o<->0 */
+function fixOcrConfusions(line){
+  return line.split(/(\s+)/).map(tok => {
+    if (/^\s+$/.test(tok)) return tok;
+    if (!/\d/.test(tok)) return tok;
+    const hasLetters = /[A-Za-z]/.test(tok);
+    if (!hasLetters){
+      // pure digit/punct token: akela '1' = English word 'I'
+      if (/^1[.,!?:;]*$/.test(tok)) return tok.replace('1', 'I');
+      return tok;
+    }
+    const base = tok.replace(/1/g, 'l').replace(/0/g, 'o').replace(/5/g, 's');
+    if (tok[0] !== '1') return base;
+    // word ki shuruaat me '1': dictionary se decide karo I ya l
+    const alt = 'I' + base.slice(1);
+    const known = w => COMMON_WORDS.has(w.toLowerCase()) || !!DICT[w.toLowerCase()];
+    const word = s => s.replace(/[^A-Za-z]/g, '');
+    if (known(word(alt)) && !known(word(base))) return alt;
+    return base;
+  }).join('');
+}
+
+/* Line ke START me chipke junk hatao (illustration/margin ka noise) */
+function trimLeadingJunk(line){
+  // caps/chhote unknown tokens ka run (jaise "LIF El i our community...")
+  const toks = line.split(/\s+/);
+  const known = w => {
+    const k = w.toLowerCase().replace(/[^a-z']/g, '');
+    return COMMON_WORDS.has(k) || !!DICT[k];
+  };
+  let run = 0;
+  while (run < toks.length - 1 && run < 3){
+    const t = toks[run].replace(/[^A-Za-z]/g, '');
+    const isCaps = t.length >= 2 && t === t.toUpperCase();
+    const isTiny = t.length === 1 ? /[a-z]/.test(t) : (t.length === 2 && !known(t));
+    if (isCaps || isTiny || !t){
+      run++;   // caps/unknown/tiny tokens skip
+    } else break;
+  }
+  if (run > 0 && toks[run] && known(toks[run])) return toks.slice(run).join(' ');
+  // "i           How I wonder..." jaisa pattern: chhota garbage + bade gap + asli text
+  const idx = line.search(/\s{3,}/);
+  if (idx > 0){
+    const head = line.slice(0, idx);
+    const headLetters = (head.match(/[A-Za-z]/g) || []).length;
+    if (headLetters <= 2 && head.length <= 10){
+      return line.slice(idx).replace(/^\s+/, '');
+    }
+  }
+  // pure-symbol prefix (bilkul letters nahi)
+  const m = line.match(/^([^A-Za-z]*)([A-Za-z].*)$/);
+  if (m && !/[A-Za-z]/.test(m[1])) return m[2];
+  return line;
+}
+
+/* Poori line ki safai: start junk + end junk + I/1 fix + extra spaces */
+function cleanOcrLine(t){
+  t = t.trim();
+  t = trimLeadingJunk(t);
+  t = trimTrailingJunk(t);
+  t = fixOcrConfusions(t);
+  t = t.replace(/\s{2,}/g, ' ').trim();
+  return t;
+}
+
+/* Photo ghumi hai? 4 direction me jaldi-jaldi padh kar best pakdo */
+function rotateCanvas(canvas, deg){
+  if (deg === 0) return canvas;
+  const w = canvas.width, h = canvas.height;
+  const c = document.createElement('canvas');
+  if (deg === 180){ c.width = w; c.height = h; } else { c.width = h; c.height = w; }
+  const ctx = c.getContext('2d');
+  ctx.translate(c.width / 2, c.height / 2);
+  ctx.rotate(deg * Math.PI / 180);
+  ctx.drawImage(canvas, -w / 2, -h / 2);
+  return c;
+}
+
+function rotateDataUrl(canvas, deg){
+  if (deg === 0) return canvas.toDataURL('image/jpeg', 0.85);
+  return rotateCanvas(canvas, deg).toDataURL('image/jpeg', 0.85);
+}
+
+async function detectBestRotation(worker, baseCanvas){
+  const sw = 1000;
+  const sh = Math.round(baseCanvas.height * sw / baseCanvas.width);
+  const sc = document.createElement('canvas');
+  sc.width = sw; sc.height = sh;
+  sc.getContext('2d').drawImage(baseCanvas, 0, 0, sw, sh);
+  let best = { deg: 0, score: -1 };
+  let zeroScore = 0;
+  for (const deg of [0, 90, 180, 270]){
+    progressText.textContent = 'Photo ka direction pata kar rahe hain... (' + deg + '°)';
+    const r = await worker.recognize(rotateDataUrl(sc, deg));
+    const s = ocrScore(r.data.text || '');
+    if (deg === 0) zeroScore = s;
+    if (s > best.score) best = { deg, score: s };
+    if (best.score >= 2.0) break;
+    // non-zero rotation ko 0° se kaafi aage chahiye (margin), warna 0° hi sahi
+    if (best.deg !== 0 && best.score < zeroScore + 0.7){
+      best = { deg: 0, score: zeroScore };
+      break;
+    }
+  }
+  return best;
+}
+
+/* Photo ka tilt (skew) kitna hai? — projection profile se pata karo */
+function estimateSkewAngle(gray, w, h){
+  const sw = 500, sh = Math.max(2, Math.round(h * sw / w));
+  const g = new Uint8Array(sw * sh);
+  for (let y = 0; y < sh; y++){
+    const sy = Math.floor(y * h / sh);
+    for (let x = 0; x < sw; x++){
+      g[y * sw + x] = gray[sy * w + Math.floor(x * w / sw)];
+    }
+  }
+  let mean = 0; for (let i = 0; i < g.length; i++) mean += g[i];
+  mean /= g.length;
+  const thr = mean * 0.6;
+  let bestAngle = 0, bestVar = -1;
+  const cx = sw / 2, cy = sh / 2;
+  for (let a = -15; a <= 15; a += 2){
+    const rad = a * Math.PI / 180;
+    const sin = Math.sin(rad), cos = Math.cos(rad);
+    const rows = new Float64Array(sh);
+    for (let y = 0; y < sh; y++){
+      for (let x = 0; x < sw; x++){
+        if (g[y * sw + x] < thr){
+          const yy = Math.round((x - cx) * sin + (y - cy) * cos + cy);
+          if (yy >= 0 && yy < sh) rows[yy]++;
+        }
+      }
+    }
+    let m = 0; for (const r of rows) m += r; m /= sh;
+    let v = 0; for (const r of rows) v += (r - m) * (r - m);
+    if (v > bestVar){ bestVar = v; bestAngle = a; }
+  }
+  return bestAngle;
+}
+
+/* Do lines kitne same hain (0-1) — duplicate OCR lines pakadne ke liye */
+function bigramSim(a, b){
+  const grams = s => {
+    const set = new Set();
+    const t = s.toLowerCase().replace(/[^a-z]/g, '');
+    for (let i = 0; i < t.length - 1; i++) set.add(t.slice(i, i + 2));
+    return set;
+  };
+  const A = grams(a), B = grams(b);
+  let inter = 0;
+  A.forEach(g => { if (B.has(g)) inter++; });
+  return inter / Math.max(1, Math.min(A.size, B.size));
+}
+
+/* Ek OCR pass: lines nikaalo, confidence + dictionary se filter karo */
+async function runPass(worker, url){
+  const r = await worker.recognize(url);
+  let rows = (r.data.lines && r.data.lines.length)
+    ? r.data.lines.map(l => ({ text: cleanOcrLine(l.text || ''), conf: l.confidence || 0 }))
+    : (r.data.text || '').split('\n').map(t => ({ text: cleanOcrLine(t), conf: 80 }));
+
+  rows = rows.filter(l => {
+    if (!l.text) return false;
+    if (l.conf > 0 && l.conf < 45) return false;          // Tesseract ko bhi yakin nahi => sirf bahut shak wali hatao
+    // akela lowercase letter (jaise 'i' ya 'k.') = noise; sirf 'I'/'A' jaise bade rakho
+    if (/^[a-z][\W]*$/.test(l.text.trim())) return false;
+    const letters = (l.text.match(/[A-Za-z]/g) || []).length;
+    if (letters / l.text.length < 0.40) return false;     // zyadatar noise/symbols
+    const words = (l.text.match(/[A-Za-z']+/g) || []).map(w => w.toLowerCase());
+    const hits = words.filter(w => COMMON_WORDS.has(w) || DICT[w]).length;
+    // Phone watermark (Moto g37 power 28 Nov jaisa) hatao
+    if (/(shot\s*on|moto|redmi|galaxy|oppo|vivo|realme|oneplus|iphone|pixel|huawei|honor|asus|nokia)/i.test(l.text) && hits <= 1) return false;
+    // Trailing weird symbols wali line ke junk hatao ("~~ flearning@" jaisa)
+    l.text = l.text.replace(/\s*[~@#\^`<>\|{}\[\]]+[\s\S]*$/, '').trim();
+    // Line drop SIRF tab: Tesseract bhi shak karta ho (conf kam) AUR koi asli word bhi na mile
+    if (words.length >= 3 && hits === 0 && l.conf < 60) return false;
+    if (words.length >= 2 && hits === 0 && l.conf < 85) return false;
+    if (words.length === 1 && hits === 0 && l.text.replace(/[^A-Za-z]/g, '').length <= 4 && l.conf < 90) return false;
+    // jumla jaisi lines jinme asli words kam (captions/junk) — conf bhi kam ho to hatao
+    if (words.length >= 3 && words.length > 0 && (hits / words.length) < 0.34 && l.conf < 85) return false;
+    return true;
+  });
+
+  // Lagatar same lines (OCR duplicate) hatao
+  const out = [];
+  for (const l of rows){
+    if (!l.text) continue;
+    if (out.length){
+      const prev = out[out.length - 1];
+      if (prev.text.toLowerCase() === l.text.toLowerCase()){
+        if (l.conf > prev.conf) out[out.length - 1] = l;   // wahi line — better conf rakho
+        continue;
+      }
+    }
+    // similar magar same nahi = OCR ne line dobara padh li (jaise "ilk is surely goo")
+    const hitsOf = t => {
+      const ws = (t.match(/[A-Za-z']+/g) || []).map(w => w.toLowerCase());
+      return ws.filter(w => COMMON_WORDS.has(w) || DICT[w]).length;
+    };
+    let dup = false;
+    for (const p of out){
+      const lenOk = Math.abs(p.text.length - l.text.length) / Math.max(p.text.length, l.text.length) < 0.6;
+      if (lenOk && bigramSim(p.text, l.text) >= 0.8 && p.text.toLowerCase() !== l.text.toLowerCase()){
+        // jitne zyada asli words, utni behtar line
+        if (hitsOf(l.text) > hitsOf(p.text)) p.text = l.text;
+        else if (hitsOf(l.text) === hitsOf(p.text) && l.conf > p.conf) p.text = l.text;
+        dup = true;
+        break;
+      }
+    }
+    if (dup) continue;
+    out.push(l);
+  }
+  const text = out.map(l => l.text).join('\n');
+  return { text, url, score: ocrScore(text) };
+}
+
+extractBtn.addEventListener('click', async () => {
+  if (!imgPreview.src) return;
+  stopSpeech();
+  extractBtn.disabled = true;
+  progressBar.style.display = 'block';
+  fill.style.width = '0%';
+  try {
+    progressText.textContent = 'Photo ko saaf kar rahe hain...';
+    const loaded = await loadAndScale(imgPreview.src);
+
+    progressText.textContent = 'OCR engine taiyar ho raha hai...';
+    const worker = await Tesseract.createWorker('eng', 1, {
+      logger: m => {
+        if (m.status === 'recognizing text'){
+          fill.style.width = Math.round(m.progress * 100) + '%';
+        }
+      }
+    });
+    await worker.setParameters({
+      tessedit_pageseg_mode: '6',           // ek block me lines — rhymes ke liye best
+      preserve_interword_spaces: '1'
+    });
+
+    // ---- pehle seedha try karo (photo zyadatar seedhi hoti hai) ----
+    let baseCanvas = loaded.canvas;
+    let ctx = baseCanvas.getContext('2d');
+    let w = baseCanvas.width, h = baseCanvas.height;
+    let gray = getGray(ctx, w, h);
+    const makeUrls = () => ({
+      A: arrayToDataUrl(contrastVariant(gray, w, h), w, h),
+      B: arrayToDataUrl(tileOtsuVariant(gray, w, h), w, h),
+      C: arrayToDataUrl(tileNormalizeVariant(gray, w, h), w, h),
+      D: rotateDataUrl(baseCanvas, 0)      // raw photo — kabhi-kabhi yahi best hota hai
+    });
+    let urls = makeUrls();
+
+    progressText.textContent = 'Photo padhi ja rahi hai... (tarika 1/4)';
+    let all = [];
+    all.push(await runPass(worker, urls.A));
+
+    if (all[0].score < 2.2){
+      // ---- result kamzor hai: shayad photo ghumi/tilt hai ----
+      const rot = await detectBestRotation(worker, baseCanvas);
+      if (rot.deg !== 0){
+        baseCanvas = rotateCanvas(baseCanvas, rot.deg);
+        progressText.textContent = 'Photo seedhi kar di (' + rot.deg + '° ghumi thi)';
+        ctx = baseCanvas.getContext('2d');
+        w = baseCanvas.width; h = baseCanvas.height;
+        gray = getGray(ctx, w, h);
+        urls = makeUrls();
+      }
+      // ---- tilt (skew) theek karo ----
+      const skewA = estimateSkewAngle(gray, w, h);
+      if (skewA !== 0){
+        progressText.textContent = 'Photo ka tilt theek kar rahe hain... (' + skewA + '°)';
+        const c1 = rotateCanvas(baseCanvas, skewA);
+        const c2 = rotateCanvas(baseCanvas, -skewA);
+        const s1 = ocrScore((await worker.recognize(rotateDataUrl(c1, 0))).data.text || '');
+        const s2 = ocrScore((await worker.recognize(rotateDataUrl(c2, 0))).data.text || '');
+        const s0 = ocrScore((await worker.recognize(rotateDataUrl(baseCanvas, 0))).data.text || '');
+        const b = Math.max(s0, s1, s2);
+        if (b === s1) baseCanvas = c1;
+        else if (b === s2) baseCanvas = c2;
+        ctx = baseCanvas.getContext('2d');
+        w = baseCanvas.width; h = baseCanvas.height;
+        gray = getGray(ctx, w, h);
+        urls = makeUrls();
+      }
+    }
+
+    progressText.textContent = 'Doosra tarika try kar rahe hain... (tarika 2/4)';
+    fill.style.width = '0%';
+    all.push(await runPass(worker, urls.B));
+
+    progressText.textContent = 'Teesra tarika — roshni barabar... (tarika 3/4)';
+    fill.style.width = '0%';
+    all.push(await runPass(worker, urls.C));
+
+    progressText.textContent = 'Aakhri tarika — bilkul asli photo... (tarika 4/4)';
+    fill.style.width = '0%';
+    all.push(await runPass(worker, urls.D));
+
+    await worker.terminate();
+
+    // Sab me se behtar result chuno
+    all.sort((a, b) => b.score - a.score);
+    const best = all[0];
+    poemText.value = best.text;
+    buildPoem();
+    imgPreview.src = best.url;   // dikhao ki OCR kya padha
+    savePoem(best.text);         // 💾 text save
+    savePhotoCompressed(best.url); // 💾 photo save (chhoti size me)
+
+    if (textQuality(best.text) < 0.45){
+      progressText.textContent = '😢 Photo saaf nahi padhi! Tip: roshni badhao, phone seedha text ke upar rakho, text bada dikhe — phir dobara photo daalo.';
+    } else {
+      progressText.textContent = '✅ Ho gaya! Text check kar lo.';
+    }
+  } catch (err) {
+    progressText.textContent = '😢 Ohho! Kuch dikkat aayi — dobara try karo.';
+  }
+  extractBtn.disabled = false;
+});
+
+function cleanOcr(t){
+  return t
+    .replace(/[|]/g, 'l')
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201C\u201D]/g, '"')
+    .replace(/(\w)\.(\w)/g, '$1. $2')
+    .split('\n').map(l => l.trim()).filter((l,i,a) => !(l === '' && a[i-1] === '')).join('\n');
+}
+
+/* ================= DEMO ================= */
+const DEMO = `Twinkle, twinkle, little star,
+How I wonder what you are!
+Up above the world so high,
+Like a diamond in the sky.
+
+Twinkle, twinkle, little star,
+How I wonder what you are!`;
+demoBtn.addEventListener('click', () => {
+  stopSpeech();
+  poemText.value = DEMO;
+  buildPoem();
+});
+
+/* ================= RHYME LIBRARY ================= */
+const LIBRARY = [
+  { emoji:'✨', title:'Twinkle Twinkle Little Star', text:
+`Twinkle, twinkle, little star,
+How I wonder what you are!
+Up above the world so high,
+Like a diamond in the sky.
+
+Twinkle, twinkle, little star,
+How I wonder what you are!` },
+  { emoji:'🥚', title:'Humpty Dumpty', text:
+`Humpty Dumpty sat on a wall,
+Humpty Dumpty had a great fall.
+All the king's horses and all the king's men,
+Couldn't put Humpty together again.` },
+  { emoji:'🐑', title:'Baa Baa Black Sheep', text:
+`Baa, baa, black sheep,
+Have you any wool?
+Yes sir, yes sir,
+Three bags full.
+
+One for the master,
+And one for the dame,
+And one for the little boy
+Who lives down the lane.` },
+  { emoji:'🪣', title:'Jack and Jill', text:
+`Jack and Jill went up the hill,
+To fetch a pail of water.
+Jack fell down and broke his crown,
+And Jill came tumbling after.` },
+  { emoji:'🚜', title:'Old MacDonald', text:
+`Old MacDonald had a farm,
+E-I-E-I-O!
+And on his farm he had a cow,
+E-I-E-I-O!
+
+With a moo-moo here,
+And a moo-moo there,
+Here a moo, there a moo,
+Everywhere a moo-moo,
+Old MacDonald had a farm,
+E-I-E-I-O!` },
+  { emoji:'🌧️', title:'Rain Rain Go Away', text:
+`Rain, rain, go away,
+Come again another day.
+Little Johnny wants to play,
+Rain, rain, go away.` },
+  { emoji:'🚣', title:'Row Row Row Your Boat', text:
+`Row, row, row your boat,
+Gently down the stream.
+Merrily, merrily, merrily, merrily,
+Life is but a dream.` },
+  { emoji:'🕷️', title:'Itsy Bitsy Spider', text:
+`The itsy bitsy spider
+Climbed up the waterspout.
+Down came the rain
+And washed the spider out.
+
+Out came the sun
+And dried up all the rain,
+And the itsy bitsy spider
+Climbed up the spout again.` },
+  { emoji:'🚌', title:'Wheels on the Bus', text:
+`The wheels on the bus go round and round,
+Round and round, round and round.
+The wheels on the bus go round and round,
+All through the town.` },
+  { emoji:'🧒', title:'Head, Shoulders, Knees & Toes', text:
+`Head, shoulders, knees and toes,
+Knees and toes.
+Head, shoulders, knees and toes,
+Knees and toes.
+
+And eyes and ears and mouth and nose,
+Head, shoulders, knees and toes,
+Knees and toes.` },
+  { emoji:'🎂', title:'Happy Birthday Song', text:
+`Happy birthday to you,
+Happy birthday to you,
+Happy birthday dear friend,
+Happy birthday to you!` },
+  { emoji:'🔤', title:'ABC Alphabet Song', text:
+`A B C D E F G,
+H I J K L M N O P,
+Q R S T U V,
+W X Y and Z.
+
+Now I know my ABC,
+Next time won't you sing with me?` }
+];
+
+function renderLibrary(){
+  const grid = document.getElementById('libGrid');
+  grid.innerHTML = '';
+  LIBRARY.forEach((r, idx) => {
+    const b = document.createElement('button');
+    b.className = 'lib-btn';
+    b.textContent = r.emoji + ' ' + r.title;
+    b.addEventListener('click', () => {
+      stopSpeech();
+      poemText.value = r.text;
+      buildPoem();
+      savePoem(r.text);   // 💾 library rhyme bhi save
+      document.querySelectorAll('.lib-btn').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+    });
+    grid.appendChild(b);
+  });
+}
+renderLibrary();
+
+/* ================= ENGLISH → HINDI (Devanagari) ================= */
+/* Common nursery-rhyme words ka Hindi dictionary + baaki words ke liye phonetic rules */
+const DEVA_CONS_RE = /[\u0915-\u0939\u0958-\u095F]/;   // क..ह + ज़ ड़ फ़ etc.
+const MATRA2LETTER = {'ा':'आ','ि':'इ','ी':'ई','ु':'उ','ू':'ऊ','े':'ए','ै':'ऐ','ो':'ओ','ौ':'औ','ॉ':'ऑ'};
+
+const DICT = {
+  // Twinkle & आम rhymes
+  twinkle:'ट्विंकल', twinkling:'ट्विंकलिंग', little:'लिटिल', star:'स्टार', stars:'स्टार्स',
+  how:'हाउ', wonder:'वंडर', what:'व्हाट', you:'यू', your:'योर', are:'आर',
+  up:'अप', above:'अबव', world:'वर्ल्ड', so:'सो', high:'हाइ', like:'लाइक',
+  diamond:'डायमंड', sky:'स्काई', sun:'सन', moon:'मून', sat:'सैट', wall:'वॉल',
+  humpty:'हमप्टी', dumpty:'डम्प्टी', had:'हैड', great:'ग्रेट', fall:'फॉल', fell:'फेल',
+  all:'ऑल', king:'किंग', horses:'हॉर्सिज़', horse:'हॉर्स', men:'मेन', put:'पुट',
+  together:'टुगेदर', again:'अगेन', baa:'बा', black:'ब्लैक', sheep:'शीप',
+  wool:'वूल', yes:'यस', sir:'सर', three:'थ्री', bags:'बैग्स', full:'फुल',
+  one:'वन', two:'टू', master:'मास्टर', dame:'डेम', boy:'बॉइ', lane:'लेन',
+  jack:'जैक', jill:'जिल', hill:'हिल', pail:'पेल', crown:'क्राउन',
+  came:'केम', tumbling:'टम्बलिंग', after:'आफ्टर', rain:'रेन', go:'गो',
+  away:'अवे', come:'कम', another:'अनदर', day:'डे', want:'वॉन्ट',
+  small:'स्मॉल', old:'ओल्ड', macdonald:'मैकडॉनल्ड', farm:'फार्म', duck:'डक',
+  cow:'काउ', pig:'पिग', dog:'डॉग', cat:'कैट', cake:'केक', baby:'बेबी',
+  song:'सॉन्ग', sing:'सिंग', row:'रो', boat:'बोट', stream:'स्ट्रीम',
+  gently:'जेंटली', down:'डाउन', merrily:'मेरिली', life:'लाइफ', dream:'ड्रीम',
+  // आम शब्द
+  is:'इज़', the:'द', a:'अ', an:'एन', and:'एंड', of:'ऑफ', to:'टू', in:'इन',
+  on:'ऑन', for:'फॉर', said:'सेड', it:'इट', oh:'ओ', hey:'हे', my:'माइ',
+  me:'मी', i:'आइ', we:'वी', be:'बी', he:'ही', she:'शी', by:'बाइ', why:'व्हाइ',
+  no:'नो', do:'डू', here:'हियर', there:'देयर', where:'व्हेयर', everywhere:'एवरीव्हेयर',
+  out:'आउट', about:'अबाउट', this:'दिस', that:'दैट', then:'देन', they:'दे',
+  was:'वॉज़', has:'हैज़', have:'हैव', give:'गिव', live:'लिव', love:'लव',
+  gone:'गन', done:'डन', some:'सम', none:'नन', won:'वन', watch:'वॉच', wash:'वॉश',
+  ask:'आस्क', dead:'डेड', angry:'एंग्री', hungry:'हंग्री', turn:'टर्न',
+  "couldn't":'कुडन्ट', would:'वुड', could:'कुड', should:'शुड', who:'हू',
+  any:'एनी', fetch:'फेच', johnny:'जॉनी', wants:'वॉन्ट्स', through:'थ्रू',
+  "won't":'वोन्ट', lives:'लिव्स', know:'नो',
+  burn:'बर्न', learn:'लर्न', arm:'आर्म', iron:'आयरन',
+  beautiful:'ब्यूटिफुल', butterfly:'बटरफ्लाइ', chimney:'चिमनी', laughing:'लाफिंग',
+  going:'गोइंग', doing:'डोइंग', walking:'वॉकिंग', talking:'टॉकिंग',
+  running:'रनिंग', jumping:'जंपिंग', clapping:'क्लैपिंग', shining:'शाइनिंग',
+  raining:'रेनिंग', smiling:'स्माइलिंग', dancing:'डांसिंग', skipping:'स्किपिंग',
+  // शरीर
+  head:'हेड', shoulders:'शोल्डर्स', knees:'नीज़', toes:'टोज़', eyes:'आइज़',
+  ears:'ईयर्स', mouth:'माउथ', nose:'नोज़', hands:'हैंड्स', feet:'फीट',
+  fingers:'फिंगर्स', body:'बॉडी', face:'फेस',
+  // जानवर
+  bird:'बर्ड', fish:'फिश', monkey:'मंकी', donkey:'डंकी', elephant:'एलीफेंट',
+  lion:'लायन', tiger:'टाइगर', bear:'बेयर', frog:'फ्रॉग', hen:'हेन',
+  mouse:'माउस', rat:'रैट', rabbit:'रैबिट', spider:'स्पाइडर', itsy:'इट्सी',
+  bitsy:'बिट्सी', waterspout:'वाटरस्पाउट', washed:'वॉश्ट', dried:'ड्राइड',
+  sunshine:'सनशाइन', climbed:'क्लाइम्ड', spout:'स्पाउट', incy:'इन्सी',
+  wincy:'विन्सी', diddle:'डिडल', fiddle:'फिडल', kitty:'किटी', jumped:'जम्प्ट',
+  over:'ओवर', spoon:'स्पून',
+  // रंग / गिनती
+  red:'रेड', blue:'ब्लू', green:'ग्रीन', yellow:'येलो', white:'व्हाइट',
+  pink:'पिंक', brown:'ब्राउन', orange:'ऑरेंज', four:'फॉर', five:'फाइव',
+  six:'सिक्स', seven:'सेवन', eight:'एट', nine:'नाइन', ten:'टेन',
+  // फल / खाना
+  apple:'एपल', tree:'ट्री', seed:'सीड', grow:'ग्रो', round:'राउंड',
+  mulberry:'मलबेरी', bush:'बुश', banana:'बनाना', mango:'मैंगो',
+  grapes:'ग्रेप्स', sweet:'स्वीट', sugar:'शुगर', plum:'प्लम', water:'वाटर',
+  milk:'मिल्क', bread:'ब्रेड', butter:'बटर', egg:'एग', hot:'हॉट',
+  cross:'क्रॉस', gold:'गोल्ड',
+  // परिवार / लोग
+  mother:'मदर', father:'फादर', sister:'सिस्टर', brother:'ब्रदर',
+  grandma:'ग्रैंडमा', grandpa:'ग्रैंडपा', friend:'फ्रेंड', friends:'फ्रेंड्स',
+  teacher:'टीचर', school:'स्कूल', play:'प्ले', fun:'फन', happy:'हैप्पी',
+  birthday:'बर्थडे', dear:'डियर', square:'स्क्वेयर', name:'नेम', letter:'लेटर',
+  hello:'हेलो', good:'गुड', morning:'मॉर्निंग', bye:'बाइ', please:'प्लीज़',
+  thank:'थैंक', welcome:'वेलकम', sorry:'सॉरी', carry:'कैरी', hurry:'हर्री',
+  // -ow / -own वाले शब्द
+  snow:'स्नो', low:'लो', blow:'ब्लो', know:'नो', show:'शो', slow:'स्लो',
+  glow:'ग्लो', throw:'थ्रो', window:'विंडो', follow:'फॉलो', tomorrow:'टमॉरो',
+  pillow:'पिलो', willow:'विलो', sorrow:'सॉरो', town:'टाउन', clown:'क्लाउन',
+  slowly:'स्लोली', proudly:'प्राउडली',
+  owl:'आउल', cloud:'क्लाउड', road:'रोड', bridge:'ब्रिज', river:'रिवर',
+  sea:'सी', sail:'सेल', shore:'शोर', garden:'गार्डन', flower:'फ्लावर',
+  leaf:'लीफ', castle:'कासल', queen:'क्वीन', prince:'प्रिंस',
+  princess:'प्रिंसेस', sleep:'स्लीप', eat:'ईट', drink:'ड्रिंक', run:'रन',
+  jump:'जम्प', clap:'क्लैप', smile:'स्माइल', laugh:'लाफ', cry:'क्राइ',
+  dance:'डांस', hop:'हॉप', abc:'ए-बी-सी', alphabet:'एल्फाबेट',
+  wheels:'व्हील्स', bus:'बस', bingo:'बिंगो', wind:'विंड',
+
+  /* ===== Standard Hindi spellings — students jaisi (overrides) ===== */
+  i:'आई', my:'माई', high:'हाई', why:'व्हाई', by:'बाई', cry:'क्राई',
+  fly:'फ्लाई', boy:'बॉय', toy:'टॉय', joy:'जॉय', sky:'स्काई', try:'ट्राई',
+  dry:'ड्राई', eye:'आई', eyes:'आईज़',
+
+  /* ===== नए common words — school & daily life ===== */
+  will:'विल', can:'कैन', must:'मस्ट', not:'नॉट', if:'इफ', or:'ऑर', at:'एट',
+  am:'एम', were:'वर', been:'बीन', being:'बीइंग', does:'डज़', did:'डिड',
+  may:'मई', shall:'शैल', also:'ऑल्सो', now:'नाउ', when:'व्हेन', which:'विच',
+  these:'दीज़', those:'दोज़', night:'नाइट', evening:'ईवनिंग', afternoon:'आफ्टरनून',
+  big:'बिग', tall:'टॉल', short:'शॉर्ट', long:'लॉन्ग', nice:'नाइस', bad:'बैड',
+  sad:'सैड', new:'न्यू', cold:'कोल्ड', warm:'वॉर्म', easy:'ईज़ी', hard:'हार्ड',
+  clean:'क्लीन', dirty:'डर्टी', empty:'एंप्टी', strong:'स्ट्रॉन्ग', soft:'सॉफ्ट',
+  right:'राइट', left:'लेफ्ट', first:'फर्स्ट', last:'लास्ट', next:'नेक्स्ट',
+  best:'बेस्ट', better:'बेटर', more:'मोर', most:'मोस्ट', other:'अदर', same:'सेम',
+  both:'बोथ', few:'फ्यू', every:'एवरी', each:'ईच', only:'ऑनली', just:'जस्ट',
+  always:'ऑलवेज़', never:'नेवर', enough:'ईनफ', fast:'फास्ट', slow:'स्लो',
+  girl:'गर्ल', man:'मैन', woman:'वुमन', child:'चाइल्ड', children:'चिल्ड्रन',
+  family:'फैमिली', student:'स्टूडेंट', class:'क्लास', book:'बुक', pen:'पेन',
+  pencil:'पेंसिल', paper:'पेपर', page:'पेज', bag:'बैग', box:'बॉक्स',
+  door:'डोर', floor:'फ्लोर', roof:'रूफ', house:'हाउस', home:'होम', room:'रूम',
+  table:'टेबल', chair:'चेयर', bed:'बेड', light:'लाइट', fan:'फैन', clock:'क्लॉक',
+  time:'टाइम', walk:'वॉक', sit:'सिट', stand:'स्टैंड', read:'रीड', write:'राइट',
+  draw:'ड्रॉ', paint:'पेंट', study:'स्टडी', help:'हेल्प', take:'टेक', make:'मेक',
+  find:'फाइंड', look:'लुक', see:'सी', listen:'लिसन', speak:'स्पीक', talk:'टॉक',
+  say:'से', tell:'टेल', answer:'आंसर', think:'थिंक', open:'ओपन',
+  close:'क्लोज़', cook:'कुक', buy:'बाई', sell:'सेल', swim:'स्विम', climb:'क्लाइम',
+  ride:'राइड', drive:'ड्राइव', catch:'कैच', kick:'किक', wave:'वेव', hold:'होल्ड',
+  fruit:'फ्रूट', grape:'ग्रेप', food:'फूड', rice:'राइस', salt:'सॉल्ट',
+  tea:'टी', coffee:'कॉफी', goat:'गोट', snake:'स्नेक', bee:'बी', ant:'एंट',
+  crow:'क्रो', parrot:'पैरट', monkey:'मंकी', tail:'टेल', wing:'विंग',
+  shirt:'शर्ट', shoes:'शूज़', dress:'ड्रेस', cap:'कैप',
+  sunny:'सनी', cloudy:'क्लाउडी', storm:'स्टॉर्म', thunder:'थंडर',
+  lightning:'लाइटनिंग', rainbow:'रेनबो',
+  car:'कार', train:'ट्रेन', bike:'बाइक', plane:'प्लेन', ship:'शिप',
+  park:'पार्क', market:'मार्किट', city:'सिटी', village:'विलेज',
+  country:'कंट्री', ground:'ग्राउंड', field:'फील्ड', mountain:'माउंटेन',
+  valley:'वैली', forest:'फॉरेस्ट', beach:'बीच',
+  tired:'टायर्ड', thirsty:'थर्स्टी', scared:'स्केयर्ड', brave:'ब्रेव',
+  kind:'काइंड', thanks:'थैंक्स', goodbye:'गुडबाई',
+  monday:'मंडे', tuesday:'ट्यूज़डे', wednesday:'वेन्ज़डे', thursday:'थर्ज़डे',
+  friday:'फ्राइडे', saturday:'सैटरडे', sunday:'संडे',
+  january:'जनवरी', february:'फरवरी', march:'मार्च', april:'अप्रैल',
+  june:'जून', july:'जुलाई', august:'अगस्त',
+  september:'सितंबर', october:'अक्टूबर', november:'नवंबर', december:'दिसंबर',
+  poem:'पोएम', rhyme:'राइम', word:'वर्ड', story:'स्टोरी', game:'गेम',
+  ball:'बॉल', bat:'बैट', kite:'काइट', doll:'डॉल',
+  exam:'एग्जाम', test:'टेस्ट', question:'क्वेश्चन', homework:'होमवर्क',
+  hair:'हेयर', hand:'हैंड', leg:'लेग', shoulder:'शोल्डर', tooth:'टूथ',
+  teeth:'टीथ', heart:'हार्ट', really:'रियली', easily:'ईज़ीली'
+};
+
+/* Dictionary me na mile toh phonetic rules se approximate Hindi banao */
+function fallbackDeva(word){
+  let w = word.replace(/([a-z])\1+/g, '$1');          // double letters collapse (tt -> t)
+  const isV = c => 'aeiou'.includes(c);
+  const isC = c => !!c && /[a-z]/.test(c) && !isV(c) && c !== 'y';
+  let n = w.length;
+  // magic-e / silent final e  (like->lik, cake->cak, little->litl, table->tabl)
+  let hasMagic = false;
+  if (n > 2 && w.endsWith('e') && !isV(w[n-2])){
+    hasMagic = isV(w[n-3]);
+    w = w.slice(0, -1);
+  }
+  n = w.length;
+  let out = '';
+  const cons = d => {                                  // consonant emit (+ halant for clusters)
+    if (out.length && DEVA_CONS_RE.test(out[out.length-1])) out += '्';
+    out += d;
+  };
+  const matra = m => { out += m; };
+  for (let i = 0; i < n; ){
+    const c = w[i], c2 = w.substr(i,2), c3 = w.substr(i,3);
+    const magic = hasMagic && i === n-2 && isV(c);
+    /* ---- consonant digraphs ---- */
+    if (c2==='ch'){ cons('च'); i+=2; continue; }
+    if (c2==='sh'){ cons('श'); i+=2; continue; }
+    if (c2==='th'){ cons('थ'); i+=2; continue; }
+    if (c2==='ph'){ cons('फ'); i+=2; continue; }
+    if (c2==='kh'){ cons('ख'); i+=2; continue; }
+    if (c2==='gh'){ cons('ग'); i+=2; continue; }
+    if (c2==='bh'){ cons('भ'); i+=2; continue; }
+    if (c2==='dh'){ cons('ध'); i+=2; continue; }
+    if (c2==='ck'){ cons('क'); i+=2; continue; }
+    if (c2==='qu'){ cons('क्व'); i+=2; continue; }
+    if (c2==='ng'){ out += 'ंग'; i+=2; continue; }
+    if (c2==='kn'){ cons('न'); i+=2; continue; }
+    if (c2==='wr'){ cons('र'); i+=2; continue; }
+    if (c2==='wh'){ cons('व'); i+=2; continue; }
+    if (c==='x'){ cons('क्स'); i+=1; continue; }
+    if (c==='y' && i===0){ cons('य'); i++; continue; }
+    /* ---- vowels ---- */
+    if (isV(c) || (c==='y' && i>0)){
+      if (c3==='igh'){ matra('ाइ'); i+=3; continue; }
+      const nxt = w[i+1];
+      if (i > 0 && c2==='ar' && !isV(w[i+2]) && w[i+2] !== 'y'){ matra('ा'); out += 'र'; i+=2; continue; }
+      if (i > 0 && c2==='or' && !isV(w[i+2]) && w[i+2] !== 'y'){ matra('ॉ'); out += 'र'; i+=2; continue; }
+      if (i > 0 && c2==='ir' && !isV(w[i+2]) && w[i+2] !== 'y'){ out += 'र'; i+=2; continue; }
+      if (i > 0 && c2==='ur' && !isV(w[i+2]) && w[i+2] !== 'y'){ out += 'र'; i+=2; continue; }
+      if (i > 0 && c2==='er' && !isV(w[i+2]) && w[i+2] !== 'y'){ out += 'र'; i+=2; continue; }
+      if (c2==='ou' || c2==='ow'){ out += 'ाउ'; i+=2; continue; }
+      if (c2==='oi' || c2==='oy'){ out += 'ॉइ'; i+=2; continue; }
+      if (c2==='oa'){ matra('ो'); i+=2; continue; }
+      if (c2==='ee' || c2==='ea'){ matra('ी'); i+=2; continue; }
+      if (c2==='oo'){ matra('ू'); i+=2; continue; }
+      if (c2==='yi'){ matra('ाइ'); i+=2; continue; }      // flying->फ्लाइंग, crying->क्राइंग
+      if (c2==='ai' || c2==='ay' || c2==='ey'){
+        if ((c2==='ay' || c2==='ey') && w[i+2]==='i' && w[i+3]==='n'){ matra('े'); out += 'इ'; i+=3; continue; }  // playing->प्लेइंग
+        matra('े'); i+=2; continue;
+      }
+      if (c2==='au'){ matra('ॉ'); i+=2; continue; }
+      if (c2==='ue' || c2==='ui'){ matra('ू'); i+=2; continue; }
+      if (c==='a'){
+        const nxt2 = w[i+2];
+        if (magic){ matra('े'); i++; continue; }
+        if (isC(nxt) && (nxt2===undefined || isC(nxt2))){
+          if (i===0){ out += 'ै'; } else matra('ै');
+          i++; continue;
+        }
+        if (i===0){ out += 'अ'; } else matra('ा');
+        i++; continue;
+      }
+      if (c==='e'){
+        if (magic){ matra('ी'); i++; continue; }
+        if (i===n-1){ matra('ी'); i++; continue; }
+        matra('े'); i++; continue;
+      }
+      if (c==='i'){
+        if (magic){ matra('ाइ'); i++; continue; }
+        if (c2==='ie'){ matra('ी'); i+=2; continue; }
+        matra('ि'); i++; continue;
+      }
+      if (c==='o'){
+        if (magic){ matra('ो'); i++; continue; }
+        if (isC(nxt) && (w[i+2]===undefined || isC(w[i+2]))){ matra('ॉ'); i++; continue; }
+        matra('ो'); i++; continue;
+      }
+      if (c==='u'){
+        if (magic){ matra('यू'); i++; continue; }
+        if (isC(nxt) && (w[i+2]===undefined || isC(w[i+2]))){
+          if (nxt==='l' || nxt==='r'){ matra('ु'); i++; continue; }
+          if (i===0){ out += 'अ'; i++; continue; }
+          i++; continue;                             // inherent अ (fun->फन, sun->सन)
+        }
+        matra('ु'); i++; continue;
+      }
+      if (c==='y'){
+        if (i===n-1){
+          const p = w[i-1], p2 = w[i-2];
+          const hasVowelBefore = /[aeiou]/.test(w.slice(0, -2));
+          if (isC(p) && (isC(p2) || n===2) && !(p==='l' && hasVowelBefore)){
+            matra('ाइ'); i++; continue;                  // sky->स्काइ, fly->फ्लाइ
+          }
+          matra('ी'); i++; continue;                     // baby->बेबी, quickly->क्विकली
+        }
+        cons('य'); i++; continue;
+      }
+      i++; continue;
+    }
+    /* ---- single consonants ---- */
+    if (c==='c'){ cons(isV(w[i+1]) || w[i+1]==='y' ? 'स' : 'क'); i++; continue; }
+    if (c==='n'){ if (isC(w[i+1])){ out += 'ं'; i++; continue; } cons('न'); i++; continue; }  // अंडर, एंड
+    const MAP = {t:'ट', d:'ड', s:'स', p:'प', b:'ब', k:'क', f:'फ', v:'व', r:'र',
+                 l:'ल', m:'म', g:'ग', j:'ज', z:'ज़', w:'व', h:'ह'};
+    if (MAP[c]){ cons(MAP[c]); i++; continue; }
+    i++;
+  }
+  const first = out[0];
+  if (first && MATRA2LETTER[first]) out = MATRA2LETTER[first] + out.slice(1);
+  return out || word;
+}
+
+function transliterateWord(raw){
+  const clean = raw.toLowerCase().replace(/[^a-z]/g, '');
+  if (!clean) return raw;
+  const dev = DICT[clean] || fallbackDeva(clean);
+  return raw.replace(/[A-Za-z']+/, dev);
+}
+
+function transliterateLine(line){
+  return line.split(/(\s+)/).map(tok => {
+    if (/^\s+$/.test(tok) || !/[a-zA-Z]/.test(tok)) return tok;
+    return tok.split(/([A-Za-z']+)/).map(p => /[A-Za-z']/.test(p) ? transliterateWord(p) : p).join('');
+  }).join('');
+}
+
+/* ================= BUILD POEM TABLE ================= */
+function parsePoem(text){
+  return text.split('\n').map(l => l.trim()).filter((l, i, a) => !(l === '' && a[i-1] === ''));
+}
+
+function buildPoem(){
+  stopSpeech();
+  const raw = parsePoem(poemText.value);
+  if (raw.length === 0){
+    poemLines.innerHTML = '<div class="empty-note">Pehle photo daalo ya text likho... 👆</div>';
+    return;
+  }
+  lines = [];
+  poemLines.innerHTML = '';
+  raw.forEach(en => {
+    if (en === ''){
+      const gap = document.createElement('div');
+      gap.className = 'line-pair gap';
+      gap.innerHTML = '<div class="cell"></div><div class="cell"></div>';
+      poemLines.appendChild(gap);
+      lines.push(null);
+      return;
+    }
+    const hi = transliterateLine(en);
+    const row = document.createElement('div');
+    row.className = 'line-pair';
+    // English words ko tappable spans me wrap karo
+    const wordsHtml = en.split(/(\s+)/).map(part =>
+      /^\s+$/.test(part) || !/[A-Za-z]/.test(part)
+        ? escapeHtml(part)
+        : '<span class="word" data-w="' + escapeHtml(part) + '">' + escapeHtml(part) + '</span>'
+    ).join('');
+    const c1 = document.createElement('div');
+    c1.className = 'cell en';
+    c1.innerHTML = '<button class="speak-line" title="Sirf ye line suno">🔊</button>' + wordsHtml;
+    const c2 = document.createElement('div');
+    c2.className = 'cell hi';
+    c2.contentEditable = 'true';
+    c2.textContent = hi;
+    row.appendChild(c1); row.appendChild(c2);
+    poemLines.appendChild(row);
+    lines.push({ en, row });
+    c1.querySelector('.speak-line').addEventListener('click', () => speakSingle(en));
+    c1.querySelectorAll('.word').forEach(sp =>
+      sp.addEventListener('click', () => {
+        if (speaking) stopSpeech();               // poem band karke word sunao
+        speakWord(sp, sp.dataset.w.replace(/[^A-Za-z']/g, ''));
+      })
+    );
+  });
+}
+
+let saveTimer = null;
+poemText.addEventListener('input', () => {
+  buildPoem();
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => savePoem(poemText.value), 600);
+});
+
+/* ================= AUTO-SAVE: photo + text (band karke kholo toh bhi rahega) ================= */
+function savePoem(text){
+  try { localStorage.setItem('rrPoem', text); } catch (e) {}
+}
+function savePhotoCompressed(dataUrl){
+  const img = new Image();
+  img.onload = () => {
+    let w = img.naturalWidth, h = img.naturalHeight;
+    if (w > 900){ h = Math.round(h * 900 / w); w = 900; }
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    c.getContext('2d').drawImage(img, 0, 0, w, h);
+    try { localStorage.setItem('rrPhoto', c.toDataURL('image/jpeg', 0.7)); } catch (e) {}
+  };
+  img.src = dataUrl;
+}
+document.getElementById('clearSaveBtn').addEventListener('click', () => {
+  try {
+    localStorage.removeItem('rrPoem');
+    localStorage.removeItem('rrPhoto');
+  } catch (e) {}
+  poemText.value = '';
+  imgPreview.removeAttribute('src');
+  imgPreview.style.display = 'none';
+  extractBtn.disabled = true;
+  buildPoem();
+});
+
+function escapeHtml(s){
+  return s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+}
+
+/* ================= SPEECH (browser built-in, no API) ================= */
+const voiceSel = document.getElementById('voiceSel');
+function loadVoices(){
+  voices = speechSynthesis.getVoices();
+  populateVoiceSelector();
+}
+loadVoices();
+speechSynthesis.onvoiceschanged = loadVoices;
+
+/* Voice scoring: Indian female voice ko sabse zyada priority */
+const FEMALE_NAMES = /(female|heera|neerja|raveena|sangeeta|swara|kalpana|lekha|veena|asha|aria|zira|susan|samantha|victoria|karen|moira|tessa|fiona|serena|allison|ava|joanna|salli|google uk english female|google us english)/i;
+function scoreVoice(v){
+  let s = 0;
+  if (/^en-IN/i.test(v.lang)) s += 50;      // Indian English voice
+  if (/^hi-IN/i.test(v.lang)) s += 30;      // Hindi voice (English bhi Indian accent me bolegi)
+  if (FEMALE_NAMES.test(v.name)) s += 20;   // female voice
+  if (/^en/i.test(v.lang)) s += 10;
+  if (/google/i.test(v.name)) s += 5;
+  return s;
+}
+
+function populateVoiceSelector(){
+  if (!voices.length) return;
+  const prev = localStorage.getItem('rrVoice') || '';
+  const sorted = voices.slice().sort((a, b) => scoreVoice(b) - scoreVoice(a));
+  voiceSel.innerHTML = '';
+  sorted.forEach(v => {
+    const o = document.createElement('option');
+    o.value = v.name;
+    const star = scoreVoice(v) >= 70 ? ' ⭐' : '';
+    o.textContent = v.name + ' (' + v.lang + ')' + star;
+    voiceSel.appendChild(o);
+  });
+  if (prev && voices.some(v => v.name === prev)) voiceSel.value = prev;
+  else if (sorted[0]) voiceSel.value = sorted[0].name;
+}
+voiceSel.addEventListener('change', () => {
+  localStorage.setItem('rrVoice', voiceSel.value);
+  // chhoti si jhalak — voice badli hai sun lo
+  speakSingle('Hello! Namaste!');
+});
+
+function pickVoice(){
+  const chosen = voiceSel.value;
+  if (chosen){
+    const v = voices.find(x => x.name === chosen);
+    if (v) return v;
+  }
+  // fallback: best scored voice
+  const sorted = voices.slice().sort((a, b) => scoreVoice(b) - scoreVoice(a));
+  return sorted[0] || null;
+}
+
+function makeUtterance(text, rate){
+  const u = new SpeechSynthesisUtterance(text);
+  const v = pickVoice();
+  if (v){ u.voice = v; u.lang = v.lang; }
+  else { u.lang = 'en-US'; }
+  u.rate = parseFloat(speedEl.value);
+  u.pitch = 1.1; // thodi acchi, bachcho wali awaaz
+  return u;
+}
+
+function clearActive(){
+  document.querySelectorAll('.line-pair.active').forEach(r => r.classList.remove('active'));
+}
+
+function highlight(idx){
+  clearActive();
+  if (lines[idx] && lines[idx].row){
+    lines[idx].row.classList.add('active');
+    lines[idx].row.scrollIntoView({ behavior:'smooth', block:'nearest' });
+  }
+}
+
+function speakPoem(startIdx = 0){
+  stopSpeech();
+  if (lines.length === 0 || poemText.value.trim() === '') return;
+  speaking = true;
+  currentLine = startIdx;
+  speakNext();
+}
+
+function speakNext(){
+  if (!speaking) return;
+  // next non-null line
+  while (currentLine < lines.length && !lines[currentLine]) currentLine++;
+  if (currentLine >= lines.length){
+    speaking = false;
+    clearActive();
+    return;
+  }
+  highlight(currentLine);
+  const { en, row } = lines[currentLine];
+  const u = makeUtterance(en);
+  u.onend = () => {
+    if (!speaking) return;
+    currentLine++;
+    setTimeout(speakNext, 350); // chhota pause — bachcha follow kar sake
+  };
+  u.onerror = () => { speaking = false; };
+  speechSynthesis.speak(u);
+}
+
+function speakSingle(text){
+  speechSynthesis.cancel();
+  const u = makeUtterance(text);
+  speechSynthesis.speak(u);
+}
+
+/* Word tap: ek shabd suno aur usko highlight karo */
+function speakWord(span, text){
+  speechSynthesis.cancel();
+  const u = makeUtterance(text);
+  u.rate = Math.max(0.7, u.rate);   // tap par thodi slow, samajhne me aasani
+  u.onstart = () => span.classList.add('active-word');
+  const done = () => span.classList.remove('active-word');
+  u.onend = done;
+  u.onerror = done;
+  speechSynthesis.speak(u);
+}
+
+function stopSpeech(){
+  speaking = false;
+  speechSynthesis.cancel();
+  clearActive();
+}
+
+readBtn.addEventListener('click', () => { buildPoem(); setTimeout(() => speakPoem(0), 100); });
+playAgainBtn.addEventListener('click', () => speakPoem(0));
+stopBtn.addEventListener('click', stopSpeech);
+speedEl.addEventListener('input', () => speedVal.textContent = parseFloat(speedEl.value).toFixed(2) + 'x');
+
+/* ================= VIDEO RHYMES (AI videos app me) ================= */
+const VIDEOS = [
+  { emoji:'🌟', title:'Twinkle Twinkle — chhoti video', file:'videos/rhyme-video-twinkle.mp4' },
+  { emoji:'🎬', title:'Twinkle Twinkle — poori stanza', file:'https://files.catbox.moe/fdtycf.mp4' }
+];
+
+function renderVideos(){
+  const grid = document.getElementById('videoGrid');
+  grid.innerHTML = '';
+  VIDEOS.forEach(v => {
+    const b = document.createElement('button');
+    b.className = 'lib-btn';
+    b.textContent = v.emoji + ' ' + v.title;
+    b.addEventListener('click', () => openVideoPlayer(v.file, v.emoji + ' ' + v.title));
+    grid.appendChild(b);
+  });
+}
+
+const videoPlayer = document.getElementById('videoPlayer');
+document.getElementById('vClose').addEventListener('click', closeVideoPlayer);
+document.getElementById('vVideo').addEventListener('error', () => {
+  document.getElementById('vTitle').textContent = '😢 Video load nahi hui — internet check karke dobara try karo';
+});
+renderVideos();
+
+function openVideoPlayer(file, title){
+  document.getElementById('vTitle').textContent = title;
+  const v = document.getElementById('vVideo');
+  v.src = file;
+  videoPlayer.hidden = false;
+  document.body.style.overflow = 'hidden';
+  v.play().catch(() => {});
+}
+
+function closeVideoPlayer(){
+  const v = document.getElementById('vVideo');
+  v.pause();
+  v.removeAttribute('src');
+  v.load();
+  videoPlayer.hidden = true;
+  document.body.style.overflow = '';
+}
+
+/* ================= KARAOKE MODE ================= */
+const karaoke = document.getElementById('karaoke');
+document.getElementById('karaokeBtn').addEventListener('click', openKaraoke);
+document.getElementById('kClose').addEventListener('click', closeKaraoke);
+document.getElementById('kStop').addEventListener('click', () => { stopSpeech(); });
+document.getElementById('kRestart').addEventListener('click', () => startKaraoke(0));
+
+function openKaraoke(){
+  if (!lines.filter(Boolean).length){
+    alert('Pehle koi rhyme kholo ya text likho! 🎵');
+    return;
+  }
+  karaoke.hidden = false;
+  document.body.style.overflow = 'hidden';
+  makeKaraokeSky();
+  startKaraoke(0);
+}
+
+function closeKaraoke(){
+  stopSpeech();
+  karaoke.hidden = true;
+  document.body.style.overflow = '';
+}
+
+function startKaraoke(idx){
+  stopSpeech();
+  currentLine = idx;
+  speaking = true;
+  speakKaraokeNext();
+}
+
+function speakKaraokeNext(){
+  if (karaoke.hidden || !speaking) return;
+  while (currentLine < lines.length && !lines[currentLine]) currentLine++;
+  if (currentLine >= lines.length){
+    speaking = false;
+    // Pyara message — dobara dekhne ka mauka
+    document.getElementById('kEn').textContent = '🌟 Khatam ho gaya!';
+    document.getElementById('kHi').textContent = '⭐ Phir se sunne ke liye Phir Se dabao ⭐';
+    return;
+  }
+  const { en, row } = lines[currentLine];
+  const hiEl = row ? row.querySelector('.cell.hi') : null;
+  const hi = (hiEl && hiEl.textContent.trim()) ? hiEl.textContent.trim() : transliterateLine(en);
+  const kEn = document.getElementById('kEn');
+  const kHi = document.getElementById('kHi');
+  kEn.textContent = en;
+  kHi.textContent = hi;
+  // animations re-trigger
+  kEn.classList.remove('pop'); void kEn.offsetWidth; kEn.classList.add('pop');
+  const star = document.getElementById('kStar');
+  star.classList.remove('hop'); void star.offsetWidth; star.classList.add('hop');
+
+  const u = makeUtterance(en);
+  u.onend = () => {
+    if (karaoke.hidden || !speaking) return;
+    currentLine++;
+    setTimeout(speakKaraokeNext, 450);   // chhota pause — bachcha padh sake
+  };
+  u.onerror = () => { speaking = false; };
+  speechSynthesis.speak(u);
+}
+
+function makeKaraokeSky(){
+  const box = document.getElementById('kStars');
+  box.innerHTML = '';
+  for (let i = 0; i < 45; i++){
+    const s = document.createElement('span');
+    s.className = 'k-star-dot';
+    s.style.left = (Math.random() * 100) + '%';
+    s.style.top = (Math.random() * 100) + '%';
+    const size = 2 + Math.random() * 4;
+    s.style.width = s.style.height = size + 'px';
+    s.style.animationDelay = (Math.random() * 3) + 's';
+    s.style.animationDuration = (2 + Math.random() * 3) + 's';
+    box.appendChild(s);
+  }
+}
+
+/* ================= LAST SESSION RESTORE (photo + text wapas laao) ================= */
+(function restoreSaved(){
+  try {
+    const savedText = localStorage.getItem('rrPoem');
+    const savedPhoto = localStorage.getItem('rrPhoto');
+    if (savedText){
+      poemText.value = savedText;
+      buildPoem();
+    }
+    if (savedPhoto){
+      imgPreview.src = savedPhoto;
+      imgPreview.style.display = 'block';
+    }
+  } catch (e) {}
+})();
+
+/* ================= PWA: offline + install (Android app) ================= */
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('installBtn').style.display = 'inline-block';
+});
+document.getElementById('installBtn').addEventListener('click', async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  const res = await deferredPrompt.userChoice;
+  if (res && res.outcome === 'accepted') document.getElementById('installBtn').style.display = 'none';
+  deferredPrompt = null;
+});
+// Service worker sirf http/https par register hota hai (file:// par nahi)
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
